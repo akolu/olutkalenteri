@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Täydellisen oluen etsintä</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f3ecd9;
+  --ink: #1d2a22;
+  --ink-soft: #4d5a50;
+  --crate: #1f5a40;
+  --crate-deep: #153f2d;
+  --slot: #0f2f21;
+  --cap: #e2aa2f;
+  --cap-edge: #b98212;
+  --cap-ink: #33240a;
+  --cap-locked: #7f9a8b;
+  --cap-locked-edge: #5f7a6b;
+  --cap-locked-ink: #173426;
+  --glass: #c9d8c2;
+  --surface: #fffaf0;
+  --line: #d9cfb6;
+  --hint-bg: #e7efe0;
+  --focus: #0b57d0;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #101a15;
+    --ink: #ece5d3;
+    --ink-soft: #a9b3a6;
+    --crate: #1c4c38;
+    --crate-deep: #123425;
+    --slot: #08170f;
+    --cap-locked: #3f5a4c;
+    --cap-locked-edge: #2c4437;
+    --cap-locked-ink: #b9c9bd;
+    --glass: #6f8f7c;
+    --surface: #1a2620;
+    --line: #2e3d34;
+    --hint-bg: #22332a;
+    --focus: #8ab4f8;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101a15;
+  --ink: #ece5d3;
+  --ink-soft: #a9b3a6;
+  --crate: #1c4c38;
+  --crate-deep: #123425;
+  --slot: #08170f;
+  --cap-locked: #3f5a4c;
+  --cap-locked-edge: #2c4437;
+  --cap-locked-ink: #b9c9bd;
+  --glass: #6f8f7c;
+  --surface: #1a2620;
+  --line: #2e3d34;
+  --hint-bg: #22332a;
+  --focus: #8ab4f8;
+}
+*, *::before, *::after { box-sizing: inherit; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Zilla Slab", Rockwell, Georgia, serif;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+main { max-width: 34rem; margin: 0 auto; padding: 1.75rem 1rem 3rem; overflow-wrap: break-word; }
+h1 { font-size: 2.6rem; line-height: 1.02; font-weight: 700; margin: 0 0 .6rem; letter-spacing: -.01em; }
+.lede { margin: 0 0 1.5rem; color: var(--ink-soft); max-width: 28rem; }
+h2 { font-size: 1.25rem; font-weight: 700; margin: 2rem 0 .5rem; }
+
+.hint {
+  background: var(--hint-bg);
+  border-left: .3rem solid var(--crate);
+  padding: .75rem 1rem;
+  margin: 0 0 1.25rem;
+  border-radius: 0 .5rem .5rem 0;
+}
+.hint strong { display: block; font-weight: 700; }
+.hint p { margin: 0; }
+
+.crate {
+  background: var(--crate);
+  border: .35rem solid var(--crate-deep);
+  border-radius: 1rem;
+  padding: .7rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 100%;
+  gap: .55rem;
+}
+.slot { background: var(--slot); border-radius: 50%; aspect-ratio: 1; padding: 6%; min-width: 0; }
+.cap {
+  display: block; width: 100%; height: 100%;
+  padding: 0; border: 0; background: none; cursor: pointer;
+  border-radius: 50%; color: inherit; font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.cap:focus-visible { outline: .2rem solid var(--focus); outline-offset: .15rem; }
+.cap svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.cap text { font-family: "Zilla Slab", Rockwell, Georgia, serif; font-weight: 700; }
+.cap .flutes { fill: var(--cap-edge); }
+.cap .top { fill: var(--cap); }
+.cap .num { fill: var(--cap-ink); }
+.cap.locked .flutes { fill: var(--cap-locked-edge); }
+.cap.locked .top { fill: var(--cap-locked); }
+.cap.locked .num { fill: var(--cap-locked-ink); }
+.cap.today svg { animation: nudge 2.4s ease-in-out infinite; transform-origin: 50% 50%; }
+@keyframes nudge { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-9deg); } 88% { transform: rotate(7deg); } }
+.cap.just-opened svg { animation: pop .45s ease-out; }
+@keyframes pop { from { transform: scale(.55) rotate(-25deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.cap .ring { fill: none; stroke: var(--glass); stroke-width: 6; }
+.cap .badge { fill: var(--surface); }
+.cap .badge-num { fill: var(--ink); }
+@media (prefers-reduced-motion: reduce) {
+  .cap.today svg, .cap.just-opened svg { animation: none; }
+}
+
+.status { min-height: 1.6em; margin: .6rem 0 0; color: var(--ink-soft); }
+
+.route { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.route li { width: 2.4rem; }
+.route svg, .sheet-flag svg { display: block; width: 100%; height: auto; border-radius: .2rem; }
+.empty { color: var(--ink-soft); margin: 0; }
+
+dialog {
+  border: 0; padding: 0; color: var(--ink); background: var(--surface);
+  width: min(30rem, 100%); max-width: 100%; max-height: 92%;
+  border-radius: 1rem; overflow: auto;
+}
+dialog::backdrop { background: rgba(8, 20, 14, .62); }
+@media (max-width: 34rem) {
+  dialog { margin: auto 0 0; border-radius: 1rem 1rem 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+}
+.sheet { padding: 1.4rem 1.25rem 1.25rem; }
+.sheet-day { margin: 0; color: var(--ink-soft); }
+.sheet h3 { font-size: 2rem; line-height: 1.05; margin: .1rem 0 .2rem; font-weight: 700; }
+.sheet-flag { width: 7rem; margin: 0 0 .9rem; box-shadow: 0 0 0 1px var(--line); border-radius: .2rem; }
+.beer { font-size: 1.35rem; line-height: 1.2; font-weight: 600; margin: 0 0 .9rem; }
+.facts { margin: 0 0 1rem; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .15rem .9rem; }
+.facts dt { color: var(--ink-soft); }
+.facts dd { margin: 0; }
+.note { margin: 0 0 1rem; padding: .1rem 0 .1rem .9rem; border-left: .2rem solid var(--cap); font-style: italic; }
+.btn {
+  display: inline-block; font: inherit; font-weight: 700; cursor: pointer;
+  padding: .7rem 1.2rem; border-radius: 2rem; border: .14rem solid var(--crate);
+  background: var(--crate); color: #fdf8ea; min-height: 2.75rem;
+}
+.btn.quiet { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn:focus-visible { outline: .2rem solid var(--focus); outline-offset: .15rem; }
+.actions { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1.1rem; }
+footer { margin-top: 2.5rem; color: var(--ink-soft); font-size: 1rem; }
+footer .btn { font-size: 1rem; padding: .45rem .9rem; min-height: 2.5rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Täydellisen oluen etsintä</h1>
+  <p class="lede">Panimomestari lähti kiertämään maailmaa löytääkseen täydellisen oluen. Avaa yksi korkki joka päivä aattoon asti.</p>
+
+  <div class="hint" id="nextHint" hidden></div>
+
+  <div class="crate" id="crate" aria-label="Olutkori, 24 korkkia"></div>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+
+  <h2>Matka tähän asti</h2>
+  <ul class="route" id="route"></ul>
+  <p class="empty" id="routeEmpty">Reitti piirtyy tähän, kun avaat ensimmäisen korkin.</p>
+
+  <footer>
+    <button type="button" class="btn quiet" id="reset">Sulje kaikki korkit</button>
+  </footer>
+</main>
+
+<dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet" id="sheetBody"></div></dialog>
+
+<script>
+(function () {
+  "use strict";
+
+  var YEAR = 2026, MONTH = 11;
+  var STORE = "olutkalenteri-2026-avatut";
+
+  // vihje = vihje tämän luukun maasta (näytetään edellisenä päivänä ja ennen korkin avaamista)
+  var DOORS = [
+    { n: 1, cc: "EE", maa: "Viro", olut: "Saku Apelsini-Šokolaadi Tume", panimo: "Saku Õlletehas, Saku", tyyli: "Maustettu tumma lager", abv: "6,0 %",
+      vihje: "Pääkaupungin nimen sanotaan tarkoittavan tanskalaisten linnaa, vaikka Tanskaan on täältä pitkä matka.",
+      merkinta: "Lähdin matkaan. Ensimmäinen olut maistui appelsiinilta ja suklaalta, enemmän joulukonvehdilta kuin oluelta. Etsintä jatkuu." },
+    { n: 2, cc: "LT", maa: "Liettua", olut: "Volfas Engelman Premium Lager", panimo: "Volfas Engelman, Kaunas", tyyli: "Vaalea lager", abv: "5,2 %",
+      vihje: "Euroopan viimeinen maa, joka kääntyi kristinuskoon, vasta vuonna 1387. Myöhemmin sen suuriruhtinaskunta ulottui Mustallemerelle asti.",
+      merkinta: "Raikas ja kunnollinen. Tällaista saa tosin kotoakin." },
+    { n: 3, cc: "UA", maa: "Ukraina", olut: "Lvivske Rizdvyane", panimo: "Lvivin panimo, Lviv", tyyli: "Maustettu tumma lager", abv: "4,4 %",
+      vihje: "Pinta-alaltaan suurin maa, joka sijaitsee kokonaan Euroopassa. Nimen arvellaan tarkoittavan rajamaata.",
+      merkinta: "Joululaulajat kiersivät ovelta ovelle, ja panimo tarjosi heille tummaa jouluolutta. Lämmin tunnelma, kevyt olut." },
+    { n: 4, cc: "BG", maa: "Bulgaria", olut: "Metalhead Doomed Lover", panimo: "Metalhead Brewery, Burgas", tyyli: "West Coast IPA", abv: "8,0 %",
+      vihje: "Kyrilliset aakkoset kehitettiin täällä. Maan nimi on pysynyt samana vuodesta 681.",
+      merkinta: "Mustanmeren rannalta löytyi yllättäen pihkaista ja katkeraa IPA:a. Lupaava käänne." },
+    { n: 5, cc: "CY", maa: "Kypros", olut: "Keo", panimo: "KEO, Limassol", tyyli: "Vaalea lager", abv: "4,5 %",
+      vihje: "Kuparin kemiallinen merkki Cu juontuu tämän maan nimestä. Pääkaupunki on yhä jaettu kahtia.",
+      merkinta: "Aurinko paistaa ja lager on kylmää. Mukavaa, mutta ei täydellistä." },
+    { n: 6, cc: "TH", maa: "Thaimaa", olut: "Singha", panimo: "Boon Rawd Brewery, Bangkok", tyyli: "Vaalea lager", abv: "5,0 %",
+      vihje: "Paikallisen kalenterin mukaan täällä eletään jo vuotta 2569. Pääkaupungin virallinen nimi on maailman pisin paikannimi.",
+      merkinta: "Etiketissä on taruleijona. Kuumassa illassa tämä katoaa lasista nopeasti." },
+    { n: 7, cc: "CN", maa: "Kiina", olut: "Tsingtao", panimo: "Tsingtao Brewery, Qingdao", tyyli: "Vaalea lager", abv: "4,7 %",
+      vihje: "Koko maassa on käytössä yksi ainoa aikavyöhyke, vaikka leveyttä riittäisi viidelle.",
+      merkinta: "Saksalaiset ja britit perustivat panimon tänne vuonna 1903. Taas vaalea lager. Alan nähdä kuvion." },
+    { n: 8, cc: "JP", maa: "Japani", olut: "Kirin Ichiban", panimo: "Kirin Brewery", tyyli: "Vaalea lager", abv: "5,0 %",
+      vihje: "Maailman vanhin yhtäjaksoinen hallitsijasuku ja yli 14 000 saarta.",
+      merkinta: "Ichiban tarkoittaa ensimmäistä: olut tehdään vain ensimmäisestä vierteestä. Puhdas ja siisti." },
+    { n: 9, cc: "US", maa: "Yhdysvallat", olut: "Sierra Nevada Pale Ale", panimo: "Sierra Nevada Brewing Co., Chico, Kalifornia", tyyli: "American pale ale", abv: "5,6 %",
+      vihje: "Maan lipusta on ollut 27 eri versiota. Uusin on vuodelta 1960.",
+      merkinta: "Tämä olut sytytti amerikkalaisen pienpanimobuumin vuonna 1980. Greippiä ja mäntyä. Lähemmäs mennään." },
+    { n: 10, cc: "MX", maa: "Meksiko", olut: "Corona Extra", panimo: "Grupo Modelo", tyyli: "Vaalea lager", abv: "4,5 %",
+      vihje: "Maailman suurin espanjankielinen maa. Pääkaupunki on rakennettu kuivatun järven pohjaan ja vajoaa vuosi vuodelta.",
+      merkinta: "Limetti pullon suulle ja varpaat hiekkaan. Olut on sivuosassa." },
+    { n: 11, cc: "IE", maa: "Irlanti", olut: "O’Hara’s Irish Stout Nitro", panimo: "Carlow Brewing Company, Bagenalstown", tyyli: "Dry stout", abv: "4,3 %",
+      vihje: "Ainoa maa, jonka vaakunassa on soitin.",
+      merkinta: "Typpi tekee vaahdosta kermaista. Paahteinen ja kuiva. Pubissa laulettiin." },
+    { n: 12, cc: "SCO", maa: "Skotlanti", olut: "Vault City Triple Fruited Mango", panimo: "Vault City Brewing, Edinburgh", tyyli: "Hedelmähapanolut", abv: "6,2 %",
+      vihje: "Kansalliseläin on yksisarvinen, ja saaria on lähes 800.",
+      merkinta: "Tämä on enemmän mangosmoothie kuin olut. Hämmentävää ja hauskaa." },
+    { n: 13, cc: "ENG", maa: "Englanti", olut: "Ridgeway Lump of Coal", panimo: "Ridgeway Brewing, Oxfordshire", tyyli: "Stout", abv: "8,0 %",
+      vihje: "Tällä maalla ei ole omaa parlamenttia eikä omaa virallista kansallislaulua, toisin kuin naapureillaan.",
+      merkinta: "Sain jouluksi hiilenpalan. Ilmeisesti olen ollut tuhma. Onneksi hiili on vahvaa ja tummaa stoutia." },
+    { n: 14, cc: "BE", maa: "Belgia", olut: "Palm", panimo: "Brouwerij Palm, Steenhuffel", tyyli: "Amber ale", abv: "5,2 %",
+      vihje: "Saksofonin keksijä syntyi täällä. Kerran maa pärjäsi yli puolitoista vuotta ilman hallitusta.",
+      merkinta: "Belgiasta odotin ihmeitä. Sain kunnollisen meripihkaisen arkioluen. Ihmeet jäivät luostareihin." },
+    { n: 15, cc: "FR", maa: "Ranska", olut: "Kronenbourg 1664 Blanc", panimo: "Kronenbourg, Obernai", tyyli: "Maustettu vehnäolut", abv: "5,0 %",
+      vihje: "Kun merentakaiset alueet lasketaan mukaan, tällä maalla on enemmän aikavyöhykkeitä kuin millään muulla.",
+      merkinta: "Vehnäolutta, jossa on sitrusta ja korianteria. Kevyt kuin kesäpäivä, vaikka on joulukuu." },
+    { n: 16, cc: "ES", maa: "Espanja", olut: "Birra Corelli Forte", panimo: "Birra Corelli", tyyli: "Vahva lager", abv: "8,0 %",
+      vihje: "Kansallislaulussa ei ole sanoja, ja kaksi maan kaupungeista sijaitsee Afrikan mantereella.",
+      merkinta: "Vahvaa lageria. Voimaa riittää, hienoutta vähemmän." },
+    { n: 17, cc: "IT", maa: "Italia", olut: "Peroni Nastro Azzurro", panimo: "Birra Peroni, Rooma", tyyli: "Vaalea lager", abv: "5,0 %",
+      vihje: "Maan rajojen sisällä on kaksi muuta itsenäistä valtiota. Yhtenäinen valtio siitä tuli vasta vuonna 1861.",
+      merkinta: "Italialaiset osaavat tyylin. Raikas lager hyvässä puvussa. Silti: taas lager." },
+    { n: 18, cc: "CZ", maa: "Tšekki", olut: "Pilsner Urquell", panimo: "Plzeňský Prazdroj, Plzeň", tyyli: "Pils", abv: "4,4 %",
+      vihje: "Sokeripala keksittiin täällä, ja maan länsiosa on antanut nimensä boheemeille.",
+      merkinta: "Tästä kaikki alkoi vuonna 1842: maailman ensimmäinen kultainen pils. Nyt ymmärrän, mitä muut ovat yrittäneet kopioida." },
+    { n: 19, cc: "NL", maa: "Alankomaat", olut: "Fearless Brewers Piranha Tripel", panimo: "Stadshaven Brouwerij, Rotterdam", tyyli: "Tripel, jossa mangoa, kumkvattia ja chiliä", abv: "8,0 %",
+      vihje: "Asukkaat ovat keskimäärin maailman pisimpiä, ja maan nuorin maakunta on rakennettu entiseen merenpohjaan.",
+      merkinta: "Rotterdamin vanhassa hedelmäsatamassa tripel sai kylkeensä mangoa ja chiliä. Piraija puree." },
+    { n: 20, cc: "DE", maa: "Saksa", olut: "Jever Pilsener", panimo: "Friesisches Brauhaus zu Jever, Jever", tyyli: "Pils", abv: "4,9 %",
+      vihje: "Yhdeksän rajanaapuria. Pääkaupungissa on enemmän siltoja kuin Venetsiassa.",
+      merkinta: "Friisiläinen pils on niin kuiva ja katkera, että se herättää. Pohjanmeren tuuli lasissa." },
+    { n: 21, cc: "DK", maa: "Tanska", olut: "To Øl Modern Pale Ale", panimo: "To Øl, Svinninge", tyyli: "Pale ale", abv: "5,6 %",
+      vihje: "Maan korkein kohta on vain noin 170 metriä, mutta samaan valtakuntaan kuuluu maailman suurin saari.",
+      merkinta: "Tanskalaiset tekevät pale alesta kevyen, humalaisen ja helpon. Koti alkaa olla lähellä." },
+    { n: 22, cc: "SE", maa: "Ruotsi", olut: "Dugges Amaretto Sour", panimo: "Dugges Bryggeri, Landvetter", tyyli: "Hapanolut", abv: "6,0 %",
+      vihje: "Täällä koko maan liikenne vaihtoi puolta yhdessä yössä syyskuussa 1967.",
+      merkinta: "Mantelilikööriä ja hapanta samassa lasissa. Ruotsalaiset eivät pelkää mitään." },
+    { n: 23, cc: "NO", maa: "Norja", olut: "Lervig Konrad’s Stout", panimo: "Lervig, Stavanger", tyyli: "Imperial stout", abv: "10,4 %",
+      vihje: "Juustohöylän kotimaa. Valtion rahasto omistaa noin puolitoista prosenttia maailman pörssiosakkeista.",
+      merkinta: "Yli kymmenen prosenttia ja musta kuin kaamos. Tämän on pakko olla se täydellinen. Vai onko?" },
+    { n: 24, cc: "FI", maa: "Suomi", olut: "Mallaskoski Sahti", panimo: "Mallaskosken Panimo, Seinäjoki", tyyli: "Sahti", abv: "9,0 %",
+      vihje: "Tuntureiden yli. Mestari on kiertänyt koko maailman. Missä hän ei ole vielä etsinyt?",
+      merkinta: "Kiersin koko maailman, ja täällä se oli koko ajan. Sahtia on pantu näillä main satoja vuosia. Täydellinen olut löytyi kotoa. Hyvää joulua!" }
+  ];
+
+  var WEEKDAY = ["sunnuntai", "maanantai", "tiistai", "keskiviikko", "torstai", "perjantai", "lauantai"];
+  var WEEKDAY_ON = ["sunnuntaina", "maanantaina", "tiistaina", "keskiviikkona", "torstaina", "perjantaina", "lauantaina"];
+
+  // ---------- liput ----------
+  function hs(colors, weights) {
+    var total = 0, i, y = 0, out = "";
+    weights = weights || colors.map(function () { return 1; });
+    for (i = 0; i < weights.length; i++) total += weights[i];
+    for (i = 0; i < colors.length; i++) {
+      var h = 40 * weights[i] / total;
+      out += '<rect x="0" y="' + y + '" width="60" height="' + (h + 0.2) + '" fill="' + colors[i] + '"/>';
+      y += h;
+    }
+    return out;
+  }
+  function vs(colors) {
+    var out = "", w = 60 / colors.length;
+    for (var i = 0; i < colors.length; i++) out += '<rect x="' + (i * w) + '" y="0" width="' + (w + 0.2) + '" height="40" fill="' + colors[i] + '"/>';
+    return out;
+  }
+  function nordic(bg, cross, inner) {
+    var out = '<rect width="60" height="40" fill="' + bg + '"/>' +
+      '<rect x="16" y="0" width="9" height="40" fill="' + cross + '"/><rect x="0" y="15.5" width="60" height="9" fill="' + cross + '"/>';
+    if (inner) out += '<rect x="18.5" y="0" width="4" height="40" fill="' + inner + '"/><rect x="0" y="18" width="60" height="4" fill="' + inner + '"/>';
+    return out;
+  }
+  function star(cx, cy, R, rot) {
+    var pts = [];
+    for (var i = 0; i < 10; i++) {
+      var r = i % 2 ? R * 0.382 : R;
+      var a = (rot + i * 36 - 90) * Math.PI / 180;
+      pts.push((cx + r * Math.cos(a)).toFixed(2) + "," + (cy + r * Math.sin(a)).toFixed(2));
+    }
+    return '<polygon points="' + pts.join(" ") + '" fill="#FFDE00"/>';
+  }
+  function flagInner(cc) {
+    switch (cc) {
+      case "EE": return hs(["#0072CE", "#111111", "#FFFFFF"]);
+      case "LT": return hs(["#FDB913", "#006A44", "#C1272D"]);
+      case "UA": return hs(["#0057B7", "#FFD700"]);
+      case "BG": return hs(["#FFFFFF", "#00966E", "#D62612"]);
+      case "TH": return hs(["#A51931", "#F4F5F8", "#2D2A4A", "#F4F5F8", "#A51931"], [1, 1, 2, 1, 1]);
+      case "NL": return hs(["#AE1C28", "#FFFFFF", "#21468B"]);
+      case "DE": return hs(["#111111", "#DD0000", "#FFCE00"]);
+      case "ES": return hs(["#AA151B", "#F1BF00", "#AA151B"], [1, 2, 1]) + '<rect x="13" y="15" width="6" height="9" rx="1.5" fill="#AA151B"/>';
+      case "IE": return vs(["#169B62", "#FFFFFF", "#FF883E"]);
+      case "BE": return vs(["#111111", "#FDDA24", "#EF3340"]);
+      case "FR": return vs(["#0055A4", "#FFFFFF", "#EF4135"]);
+      case "IT": return vs(["#009246", "#FFFFFF", "#CE2B37"]);
+      case "MX": return vs(["#006847", "#FFFFFF", "#CE1126"]) + '<circle cx="30" cy="20" r="4.2" fill="#8C6239"/>';
+      case "DK": return nordic("#C8102E", "#FFFFFF");
+      case "SE": return nordic("#006AA7", "#FECC02");
+      case "NO": return nordic("#BA0C2F", "#FFFFFF", "#00205B");
+      case "FI": return nordic("#FFFFFF", "#003580");
+      case "JP": return '<rect width="60" height="40" fill="#FFFFFF"/><circle cx="30" cy="20" r="12" fill="#BC002D"/>';
+      case "CN": return '<rect width="60" height="40" fill="#EE1C25"/>' + star(10, 10, 6, 0) + star(20, 4, 2, 20) + star(24, 8, 2, 45) + star(24, 14, 2, 0) + star(20, 18, 2, 20);
+      case "CZ": return '<rect width="60" height="20" fill="#FFFFFF"/><rect y="20" width="60" height="20" fill="#D7141A"/><polygon points="0,0 30,20 0,40" fill="#11457E"/>';
+      case "SCO": return '<rect width="60" height="40" fill="#005EB8"/><path d="M0 0L60 40M60 0L0 40" stroke="#FFFFFF" stroke-width="7"/>';
+      case "ENG": return '<rect width="60" height="40" fill="#FFFFFF"/><rect x="25.5" width="9" height="40" fill="#CE1124"/><rect y="15.5" width="60" height="9" fill="#CE1124"/>';
+      case "CY": return '<rect width="60" height="40" fill="#FFFFFF"/>' +
+        '<path d="M13 19C17 14 25 15 30 13C36 11 43 8 50 7C46 11 41 13 39 16C37 19 33 22 28 22C22 23 16 23 13 19Z" fill="#D57800"/>' +
+        '<path d="M20 28Q27 35 30 32M40 28Q33 35 30 32" fill="none" stroke="#4E5B31" stroke-width="1.8" stroke-linecap="round"/>';
+      case "US":
+        var s = '<rect width="60" height="40" fill="#FFFFFF"/>', i, j;
+        for (i = 0; i < 13; i += 2) s += '<rect y="' + (i * 40 / 13) + '" width="60" height="' + (40 / 13 + 0.1) + '" fill="#B22234"/>';
+        s += '<rect width="26" height="' + (7 * 40 / 13) + '" fill="#3C3B6E"/>';
+        for (i = 0; i < 4; i++) for (j = 0; j < 5; j++) s += '<circle cx="' + (3.4 + j * 4.8) + '" cy="' + (3.2 + i * 5) + '" r="1" fill="#FFFFFF"/>';
+        return s;
+    }
+    return '<rect width="60" height="40" fill="#999"/>';
+  }
+  function flagSvg(cc, label) {
+    return '<svg viewBox="0 0 60 40" role="img" aria-label="' + label + '"><g>' + flagInner(cc) + '</g><rect width="60" height="40" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1"/></svg>';
+  }
+
+  // ---------- tila ----------
+  var opened = {};
+  try {
+    var raw = window.localStorage.getItem(STORE);
+    if (raw) JSON.parse(raw).forEach(function (n) { opened[n] = true; });
+  } catch (e) { opened = {}; }
+  function save() {
+    try { window.localStorage.setItem(STORE, JSON.stringify(Object.keys(opened).map(Number))); } catch (e) { /* tila säilyy vain tämän käynnin ajan */ }
+  }
+  function preview() { return window.location.hash === "#esikatselu"; }
+  function unlocked(n) { return preview() || new Date() >= new Date(YEAR, MONTH, n); }
+  function isToday(n) { var d = new Date(); return d.getFullYear() === YEAR && d.getMonth() === MONTH && d.getDate() === n; }
+  function dayName(n, on) { var d = new Date(YEAR, MONTH, n); return (on ? WEEKDAY_ON : WEEKDAY)[d.getDay()] + " " + n + ".12."; }
+
+  // ---------- korkit ----------
+  function flutedPath() {
+    var pts = [], k = 42;
+    for (var i = 0; i < k; i++) {
+      var r = i % 2 ? 45.5 : 49.5, a = i * 2 * Math.PI / k;
+      pts.push((50 + r * Math.cos(a)).toFixed(1) + "," + (50 + r * Math.sin(a)).toFixed(1));
+    }
+    return pts.join(" ");
+  }
+  var FLUTES = flutedPath();
+  function capSvg(d) {
+    if (opened[d.n]) {
+      return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="c' + d.n + '"><circle cx="50" cy="50" r="41"/></clipPath></defs>' +
+        '<g clip-path="url(#c' + d.n + ')"><g transform="translate(-13 8) scale(2.1)">' + flagInner(d.cc) + '</g></g>' +
+        '<circle class="ring" cx="50" cy="50" r="44"/>' +
+        '<circle class="badge" cx="80" cy="80" r="16"/><text class="badge-num" x="80" y="86.500" text-anchor="middle" font-size="19">' + d.n + '</text></svg>';
+    }
+    return '<svg viewBox="0 0 100 100" aria-hidden="true"><polygon class="flutes" points="' + FLUTES + '"/>' +
+      '<circle class="top" cx="50" cy="50" r="40"/><text class="num" x="50" y="63" text-anchor="middle" font-size="38">' + d.n + '</text></svg>';
+  }
+
+  var crate = document.getElementById("crate");
+  var statusEl = document.getElementById("status");
+  var sheet = document.getElementById("sheet");
+  var sheetBody = document.getElementById("sheetBody");
+  var justOpened = null;
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function render() {
+    crate.textContent = "";
+    DOORS.forEach(function (d) {
+      var slot = el("div", "slot");
+      var b = el("button", "cap");
+      b.type = "button";
+      var state = opened[d.n] ? "opened" : (unlocked(d.n) ? "ready" : "locked");
+      b.classList.add(state);
+      if (state === "ready" && isToday(d.n)) b.classList.add("today");
+      if (justOpened === d.n) b.classList.add("just-opened");
+      b.setAttribute("aria-label", "Luukku " + d.n + (state === "opened" ? ", " + d.maa + ", avattu" : state === "ready" ? ", avattavissa" : ", aukeaa " + dayName(d.n, true)));
+      b.innerHTML = capSvg(d);
+      b.addEventListener("click", function () { tap(d); });
+      slot.appendChild(b);
+      crate.appendChild(slot);
+    });
+    justOpened = null;
+    resetBtn.parentNode.hidden = !preview();
+    renderRoute();
+    renderHint();
+  }
+
+  function renderRoute() {
+    var ul = document.getElementById("route");
+    var empty = document.getElementById("routeEmpty");
+    ul.textContent = "";
+    var count = 0;
+    DOORS.forEach(function (d) {
+      if (!opened[d.n]) return;
+      count++;
+      var li = el("li");
+      li.innerHTML = flagSvg(d.cc, d.maa);
+      li.title = d.n + ". " + d.maa;
+      ul.appendChild(li);
+    });
+    empty.hidden = count > 0;
+    if (count > 0) { empty.hidden = true; }
+    document.querySelector("h2").textContent = count > 0 ? "Matka tähän asti: " + count + (count === 1 ? " maa" : " maata") : "Matka tähän asti";
+  }
+
+  // Sivun yläreunan vihje: seuraavan avaamattoman luukun maa
+  function renderHint() {
+    var box = document.getElementById("nextHint");
+    var next = null;
+    for (var i = 0; i < DOORS.length; i++) { if (!opened[DOORS[i].n]) { next = DOORS[i]; break; } }
+    box.textContent = "";
+    if (!next) { box.hidden = true; return; }
+    box.hidden = false;
+    var when = unlocked(next.n) ? "Luukku " + next.n + " odottaa" : "Luukku " + next.n + " aukeaa " + dayName(next.n, true);
+    box.appendChild(el("strong", null, when));
+    box.appendChild(el("p", null, "Vihje: " + next.vihje));
+  }
+
+  function tap(d) {
+    if (opened[d.n]) { showOpened(d); return; }
+    if (!unlocked(d.n)) { statusEl.textContent = "Luukku " + d.n + " aukeaa " + dayName(d.n, true) + "."; return; }
+    showClosed(d);
+  }
+
+  function closeBtn(label, quiet) {
+    var b = el("button", "btn" + (quiet ? " quiet" : ""), label);
+    b.type = "button";
+    b.addEventListener("click", function () { sheet.close(); });
+    return b;
+  }
+
+  function showClosed(d) {
+    sheetBody.textContent = "";
+    sheetBody.appendChild(el("p", "sheet-day", dayName(d.n, false)));
+    var h = el("h3", null, "Luukku " + d.n); h.id = "sheetTitle";
+    sheetBody.appendChild(h);
+    sheetBody.appendChild(el("p", null, "Kaada pullo numero " + d.n + ", maista ja arvaa maa. Avaa korkki vasta sitten."));
+    var actions = el("div", "actions");
+    var open = el("button", "btn", "Avaa korkki");
+    open.type = "button";
+    open.addEventListener("click", function () {
+      opened[d.n] = true; save(); justOpened = d.n; statusEl.textContent = "";
+      render(); showOpened(d);
+    });
+    actions.appendChild(open);
+    actions.appendChild(closeBtn("En vielä", true));
+    sheetBody.appendChild(actions);
+    if (!sheet.open) sheet.showModal();
+  }
+
+  function showOpened(d) {
+    sheetBody.textContent = "";
+    var flag = el("div", "sheet-flag");
+    flag.innerHTML = flagSvg(d.cc, "Lippu: " + d.maa);
+    sheetBody.appendChild(flag);
+    sheetBody.appendChild(el("p", "sheet-day", "Luukku " + d.n + ", " + dayName(d.n, false)));
+    var h = el("h3", null, d.maa); h.id = "sheetTitle";
+    sheetBody.appendChild(h);
+    sheetBody.appendChild(el("p", "beer", d.olut));
+    var dl = el("dl", "facts");
+    [["Panimo", d.panimo], ["Tyyli", d.tyyli], ["Vahvuus", d.abv]].forEach(function (row) {
+      if (!row[1]) return;
+      dl.appendChild(el("dt", null, row[0]));
+      dl.appendChild(el("dd", null, row[1]));
+    });
+    sheetBody.appendChild(dl);
+    sheetBody.appendChild(el("p", "note", d.merkinta));
+    var actions = el("div", "actions");
+    actions.appendChild(closeBtn("Sulje", false));
+    sheetBody.appendChild(actions);
+    if (!sheet.open) sheet.showModal();
+  }
+
+  sheet.addEventListener("click", function (e) { if (e.target === sheet) sheet.close(); });
+
+  var resetBtn = document.getElementById("reset");
+  var armed = false;
+  resetBtn.addEventListener("click", function () {
+    if (!armed) { armed = true; resetBtn.textContent = "Vahvista: sulje kaikki korkit"; return; }
+    opened = {}; save(); armed = false; resetBtn.textContent = "Sulje kaikki korkit";
+    statusEl.textContent = "Kaikki korkit suljettu.";
+    render();
+  });
+
+  window.addEventListener("hashchange", render);
+  render();
+})();
+</script>
+</body>
+</html>
